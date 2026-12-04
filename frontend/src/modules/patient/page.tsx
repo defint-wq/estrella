@@ -139,8 +139,8 @@ export const PatientPage = () => {
 
   return (
     <PageContainer>
-      <PageContent>
-        <div className="sticky top-0 z-30 -mx-6 -mt-6 space-y-4 border-b border-stone-200 bg-[#FAF8F5] px-6 pb-4 pt-6 lg:-mx-8 lg:-mt-8 lg:px-8 lg:pt-8">
+      <header className="flex-none bg-[#FAF8F5] pb-4 pt-6 lg:pt-8">
+        <div className="mx-auto w-full max-w-6xl space-y-4 px-6 lg:px-8">
           <PatientHeader
             action={
               canAddPatients ? (
@@ -167,7 +167,9 @@ export const PatientPage = () => {
             />
           </label>
         </div>
+      </header>
 
+      <PageContent className="pt-4 lg:pt-5">
         {notice && (
           <div
             role="status"
