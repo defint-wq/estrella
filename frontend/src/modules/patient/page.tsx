@@ -140,7 +140,7 @@ export const PatientPage = () => {
   return (
     <PageContainer>
       <PageContent>
-        <div className="sticky top-0 z-30 bg-[#FAF8F5]/95 pb-4 pt-2 backdrop-blur-md">
+        <div className="space-y-4">
           <PatientHeader
             action={
               canAddPatients ? (
@@ -155,7 +155,7 @@ export const PatientPage = () => {
               ) : undefined
             }
           />
-          <label className="mt-4 flex h-11 items-center gap-2.5 rounded-xl border border-stone-200 bg-[#FAF8F5] px-4 text-stone-500 transition focus-within:ring-2 focus-within:ring-stone-900">
+          <label className="flex h-11 items-center gap-2.5 rounded-xl border border-stone-200 bg-[#FAF8F5] px-4 text-stone-500 transition focus-within:ring-2 focus-within:ring-stone-900">
             <Search size={16} className="shrink-0" />
             <input
               type="search"
