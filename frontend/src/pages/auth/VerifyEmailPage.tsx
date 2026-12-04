@@ -94,7 +94,7 @@ export const VerifyEmailPage = () => {
           </form>
         )}
         <Link className="mt-5 inline-block text-sm font-semibold text-stone-600 underline" to="/login">
-          Back to sign in
+          Back to sign in.
         </Link>
       </section>
     </main>
