@@ -155,9 +155,6 @@ export const LoginPage = () => {
             >
               Нууц үг мартсан уу?
             </Link>
-            <p className="text-center text-xs leading-5 text-stone-500">
-              Нэвтрэх мэдээлэл хамгаалагдсан холболтоор илгээгдэнэ.
-            </p>
           </form>
         )}
       </section>
