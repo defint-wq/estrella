@@ -42,4 +42,7 @@ export const appointmentSchema = new Schema(
   }
 );
 
+appointmentSchema.index({ doctorId: 1, startTime: 1, endTime: 1, status: 1 });
+appointmentSchema.index({ doctorName: 1, startTime: 1, endTime: 1, status: 1 });
+
 export const AppointmentModel = model<IAppointmentDocument>("Appointment", appointmentSchema);

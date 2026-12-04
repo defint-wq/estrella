@@ -139,35 +139,32 @@ export const PatientPage = () => {
 
   return (
     <PageContainer>
-      <header className="flex-none bg-[#FAF8F5] pb-4 pt-6 lg:pt-8">
-        <div className="mx-auto w-full max-w-6xl space-y-4 px-6 lg:px-8">
-          <PatientHeader
-            action={
-              canAddPatients ? (
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(true)}
-                  className={`${primaryButtonClass} h-11 w-full whitespace-nowrap sm:w-auto`}
-                >
-                  <UserPlus size={15} />
-                  Үйлчлүүлэгч нэмэх
-                </button>
-              ) : undefined
-            }
+      <PatientHeader
+        action={
+          canAddPatients ? (
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(true)}
+              className={`${primaryButtonClass} h-11 w-full whitespace-nowrap sm:w-auto`}
+            >
+              <UserPlus size={15} />
+              Үйлчлүүлэгч нэмэх
+            </button>
+          ) : undefined
+        }
+      >
+        <label className="flex h-11 items-center gap-2.5 rounded-xl border border-stone-200 bg-[#FAF8F5] px-4 text-stone-500 transition focus-within:ring-2 focus-within:ring-stone-900">
+          <Search size={16} className="shrink-0" />
+          <input
+            type="search"
+            aria-label="Үйлчлүүлэгч хайх"
+            placeholder="Үйлчлүүлэгчийн нэр эсвэл регистрээр хайх..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-stone-900 outline-none placeholder:text-stone-400 focus:ring-0"
           />
-          <label className="flex h-11 items-center gap-2.5 rounded-xl border border-stone-200 bg-[#FAF8F5] px-4 text-stone-500 transition focus-within:ring-2 focus-within:ring-stone-900">
-            <Search size={16} className="shrink-0" />
-            <input
-              type="search"
-              aria-label="Үйлчлүүлэгч хайх"
-              placeholder="Үйлчлүүлэгчийн нэр эсвэл регистрээр хайх..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full min-w-0 border-0 bg-transparent p-0 text-sm text-stone-900 outline-none placeholder:text-stone-400 focus:ring-0"
-            />
-          </label>
-        </div>
-      </header>
+        </label>
+      </PatientHeader>
 
       <PageContent className="pt-4 lg:pt-5">
         {notice && (

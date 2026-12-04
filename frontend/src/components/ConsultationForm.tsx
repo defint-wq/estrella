@@ -15,7 +15,7 @@ import {
 } from "../modules/app/ui/page";
 import { GET_DIAGNOSES } from "../modules/patient/graphql/query/diagnoses";
 import { formatDiagnosisLabel, getDiagnosisParts } from "../modules/patient/utils/diagnosis";
-import { formatDoctorDisplayName } from "../modules/patient/utils/formatDoctorDisplayName";
+import { formatStaffName } from "../modules/app/ui/formatStaffName";
 
 interface ConsultationFormProps {
   appointment: Appointment;
@@ -183,7 +183,9 @@ export const ConsultationForm = ({
               </p>
               <p>
                 <span className="text-[#89847b]">Эмч: </span>
-                <span className="font-medium text-[#45413b]">{appointment.doctorName}</span>
+                <span className="font-medium text-[#45413b]">
+                  {formatStaffName(appointment.doctorName)}
+                </span>
               </p>
               <p>
                 <span className="text-[#89847b]">Цаг: </span>
@@ -409,7 +411,7 @@ export const ConsultationForm = ({
                 : "—"}
           </p>
           <p>
-            <strong>РД: Иргэний бүртгэлийн дугаар:</strong>{" "}
+            <strong>Регистрийн дугаар:</strong>{" "}
             {registrationNumber || "—"}
           </p>
         </section>
@@ -431,7 +433,8 @@ export const ConsultationForm = ({
                   <strong>Тасаг:</strong> Эмэгтэйчүүд
                 </p>
                 <p>
-                  <strong>Эмч:</strong> {formatDoctorDisplayName(appointment.doctorName)}
+                  <strong>Эмч:</strong>{" "}
+                  {formatStaffName(appointment.doctorName)}
                 </p>
                 <p>
                   <strong>Огноо:</strong> {formatDate(appointment.startTime)}

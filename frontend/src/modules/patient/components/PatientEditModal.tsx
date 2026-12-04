@@ -6,6 +6,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../../app/ui/page";
+import { Select } from "../../app/ui/Select";
 import type { PatientEditVariables } from "../types/patient";
 
 export interface PatientEditRecord {
@@ -160,14 +161,15 @@ export const PatientEditModal = ({
             </label>
             <label className={labelClass}>
               Хүйс
-              <select
+              <Select
+                ariaLabel="Хүйс"
                 value={sex}
-                onChange={(event) => setSex(event.target.value)}
-                className={inputClass}
-              >
-                <option value="MALE">Эрэгтэй</option>
-                <option value="FEMALE">Эмэгтэй</option>
-              </select>
+                options={[
+                  { value: "MALE", label: "Эрэгтэй" },
+                  { value: "FEMALE", label: "Эмэгтэй" },
+                ]}
+                onChange={setSex}
+              />
             </label>
           </div>
 

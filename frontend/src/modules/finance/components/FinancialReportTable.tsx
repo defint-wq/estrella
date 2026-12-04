@@ -1,26 +1,28 @@
+import type { PaymentStatus } from "../../clinic/graphql";
+import { PaymentStatusDropdown } from "../../clinic/components/PaymentStatusDropdown";
+import { formatStaffName } from "../../app/ui/formatStaffName";
 import type { FinancialReportAppointment } from "../types/finance";
 import {
   calculateFinancialSummary,
   formatAppointmentDateTime,
   formatMoney,
-  paymentStatusLabel,
 } from "../utils/financeFormat";
-
-const paymentStatusClass = (status: string | null | undefined) => {
-  if (status === "PAID") return "bg-emerald-50 text-emerald-700";
-  if (status === "PENDING") return "bg-amber-50 text-amber-700";
-  if (status === "UNPAID") return "bg-rose-50 text-rose-700";
-  return "bg-stone-100 text-stone-600";
-};
 
 interface FinancialReportTableProps {
   appointments: FinancialReportAppointment[];
   loading: boolean;
+  updatingAppointmentId: string | null;
+  onPaymentStatusChange: (
+    appointmentId: string,
+    paymentStatus: PaymentStatus,
+  ) => void;
 }
 
 export const FinancialReportTable = ({
   appointments,
   loading,
+  updatingAppointmentId,
+  onPaymentStatusChange,
 }: FinancialReportTableProps) => {
   const total = calculateFinancialSummary(appointments).total;
 
@@ -47,16 +49,27 @@ export const FinancialReportTable = ({
                 <td className="px-4 py-3 font-medium text-stone-900">
                   {appointment.patientName}
                 </td>
-                <td className="px-4 py-3">{appointment.doctorName}</td>
+                <td className="px-4 py-3">
+                  <span className="print:hidden">
+                    {formatStaffName(appointment.doctorName)}
+                  </span>
+                  <span className="hidden print:inline">
+                    {appointment.doctorName}
+                  </span>
+                </td>
                 <td className="px-4 py-3">
                   {appointment.services.map((service) => service.name).join(", ") || "—"}
                 </td>
                 <td className="px-4 py-3">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${paymentStatusClass(appointment.paymentStatus)}`}
-                  >
-                    {paymentStatusLabel(appointment.paymentStatus)}
-                  </span>
+                  <PaymentStatusDropdown
+                    ariaLabel={`Төлбөрийн төлөв: ${appointment.patientName}`}
+                    paymentStatus={appointment.paymentStatus}
+                    disabled={updatingAppointmentId !== null}
+                    saving={updatingAppointmentId === appointment._id}
+                    onChange={(paymentStatus) =>
+                      onPaymentStatusChange(appointment._id, paymentStatus)
+                    }
+                  />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-stone-900">
                   {formatMoney(appointment.totalAmount ?? 0)}

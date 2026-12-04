@@ -8,6 +8,9 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../../app/ui/page";
+import { Select } from "../../app/ui/Select";
+import { formatStaffName } from "../../app/ui/formatStaffName";
+import { PaymentStatusDropdown } from "../../clinic/components/PaymentStatusDropdown";
 import type {
   AppointmentAddVariables,
   PatientRecord,
@@ -258,7 +261,7 @@ export const AppointmentModal = ({
                     <span className={labelClass}>Эмч</span>
                     <div className="flex items-center gap-2.5 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-700">
                       <Stethoscope size={15} className="shrink-0 text-[#a48663]" />
-                      {currentDoctor.name}
+                      {formatStaffName(currentDoctor.name)}
                     </div>
                   </div>
                 ) : (
@@ -268,28 +271,27 @@ export const AppointmentModal = ({
                     </label>
                     <div className="flex items-center gap-2.5">
                       <Stethoscope size={15} className="shrink-0 text-[#a48663]" />
-                      <select
+                      <Select
                         id="appointment-doctor"
+                        ariaLabel="Эмч сонгоно уу"
                         required
                         disabled={dataLoading}
                         value={doctorId}
-                        onChange={(event) => {
-                          setDoctorId(event.target.value);
+                        placeholder={
+                          dataLoading
+                            ? "Эмчийн жагсаалт уншиж байна..."
+                            : "Эмч сонгоно уу"
+                        }
+                        options={doctors.map((doctor) => ({
+                          value: doctor._id,
+                          label: formatStaffName(doctor.name),
+                        }))}
+                        onChange={(value) => {
+                          setDoctorId(value);
                           setSelectedTime("");
                         }}
-                        className={pageInputClass}
-                      >
-                        <option value="">
-                          {dataLoading
-                            ? "Эмчийн жагсаалт уншиж байна..."
-                            : "Эмч сонгоно уу"}
-                        </option>
-                        {doctors.map((doctor) => (
-                          <option key={doctor._id} value={doctor._id}>
-                            {doctor.name}
-                          </option>
-                        ))}
-                      </select>
+                        className="flex-1"
+                      />
                     </div>
                   </div>
                 )}
@@ -520,28 +522,20 @@ export const AppointmentModal = ({
                 <label htmlFor="appointment-payment-status" className={labelClass}>
                   Төлбөрийн төлөв
                 </label>
-                <select
+                <PaymentStatusDropdown
                   id="appointment-payment-status"
+                  ariaLabel="Төлбөрийн төлөв"
+                  paymentStatus={paymentStatus || null}
+                  placeholder="Төлбөрийн төлөв сонгоно уу"
                   required
-                  value={paymentStatus}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setPaymentStatus(
-                      value === "PAID" ||
-                        value === "UNPAID" ||
-                        value === "PENDING"
-                        ? value
-                        : "",
-                    );
+                  variant="input"
+                  disabled={false}
+                  saving={false}
+                  onChange={(value) => {
+                    setPaymentStatus(value);
                     setErrorMsg("");
                   }}
-                  className={pageInputClass}
-                >
-                  <option value="">Төлбөрийн төлөв сонгоно уу</option>
-                  <option value="PAID">Төлсөн</option>
-                  <option value="UNPAID">Төлөөгүй</option>
-                  <option value="PENDING">Хүлээгдэж буй</option>
-                </select>
+                />
               </div>
             </section>
           )}

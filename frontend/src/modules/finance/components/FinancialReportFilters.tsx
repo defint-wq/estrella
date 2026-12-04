@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import { pageInputClass } from "../../app/ui/page";
+import { Select } from "../../app/ui/Select";
 import type { FinancialReportFilters as Filters } from "../types/finance";
 
 interface FinancialReportFiltersProps {
@@ -40,25 +41,24 @@ export const FinancialReportFilters = ({
       <span className="mb-1.5 block text-xs font-semibold text-stone-600">
         Төлбөрийн төлөв
       </span>
-      <select
+      <Select
         value={filters.paymentStatus}
-        onChange={(event) =>
+        ariaLabel="Төлбөрийн төлөв"
+        options={[
+          { value: "ALL", label: "Бүгд" },
+          { value: "PAID", label: "Төлсөн" },
+          { value: "PENDING", label: "Хүлээгдэж буй" },
+          { value: "UNPAID", label: "Төлөөгүй" },
+        ]}
+        onChange={(value) =>
           onChange({
             paymentStatus:
-              event.target.value === "PAID" ||
-              event.target.value === "PENDING" ||
-              event.target.value === "UNPAID"
-                ? event.target.value
+              value === "PAID" || value === "PENDING" || value === "UNPAID"
+                ? value
                 : "ALL",
           })
         }
-        className={pageInputClass}
-      >
-        <option value="ALL">Бүгд</option>
-        <option value="PAID">Төлсөн</option>
-        <option value="PENDING">Хүлээгдэж буй</option>
-        <option value="UNPAID">Төлөөгүй</option>
-      </select>
+      />
     </label>
 
     <label className="block">

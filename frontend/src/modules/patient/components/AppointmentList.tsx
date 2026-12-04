@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { ConsultationForm } from "../../../components/ConsultationForm";
 import { secondaryButtonClass, dangerButtonClass } from "../../app/ui/page";
+import { formatStaffName } from "../../app/ui/formatStaffName";
 import { formatDiagnosisLabel } from "../utils/diagnosis";
 import type {
   Appointment,
@@ -167,7 +168,7 @@ export const AppointmentList = ({
                   <Stethoscope size={14} className="text-[#a48663]" />
                   <span>Хариуцсан эмч:</span>
                   <span className="rounded-md bg-[#f1eee8] px-2 py-0.5 font-medium text-[#49463f]">
-                    {app.doctorName}
+                    {formatStaffName(app.doctorName)}
                   </span>
                 </div>
 

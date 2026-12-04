@@ -4,6 +4,7 @@ import {
   PageContent,
   pageCardClass,
 } from "../app/ui/page";
+import { formatStaffName } from "../app/ui/formatStaffName";
 import { ProfileHeader } from "./components/ProfileHeader";
 import { ProfileForm } from "./components/ProfileForm";
 import type { ProfileFormValues } from "./profileTypes";
@@ -77,18 +78,18 @@ export const ProfilePage = () => {
 
   return (
     <PageContainer>
-      <PageContent>
-        <ProfileHeader
-          description="Өөрийн бүртгэлтэй мэдээллийг харах, шинэчлэх."
-          action={
-            employee ? (
-              <span className="inline-flex w-fit rounded-full bg-stone-100 px-3.5 py-1.5 text-xs font-semibold text-stone-700">
-                {employee.role}
-              </span>
-            ) : undefined
-          }
-        />
+      <ProfileHeader
+        description="Өөрийн бүртгэлтэй мэдээллийг харах, шинэчлэх."
+        action={
+          employee ? (
+            <span className="inline-flex w-fit rounded-full bg-stone-100 px-3.5 py-1.5 text-xs font-semibold text-stone-700">
+              {employee.role}
+            </span>
+          ) : undefined
+        }
+      />
 
+      <PageContent className="pt-4 lg:pt-5">
         {loading && (
           <p role="status" className="text-sm text-stone-500">
             Уншиж байна...
@@ -123,8 +124,10 @@ export const ProfilePage = () => {
                 )}
                 <div className="min-w-0">
                   <h2 className="truncate text-lg font-semibold tracking-tight text-stone-900 sm:text-xl">
-                    {`${employee.lastName} ${employee.firstName}`.trim() ||
-                      employee.name}
+                    {formatStaffName(
+                      `${employee.lastName ?? ""} ${employee.firstName ?? ""}`.trim() ||
+                        employee.name,
+                    )}
                   </h2>
                   <p className="mt-1 truncate text-sm text-stone-500">
                     {employee.username}

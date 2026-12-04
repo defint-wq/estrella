@@ -18,7 +18,7 @@ export const useFinancialReport = (filters: FinancialReportFilters) => {
     !!filters.startDate &&
     !!filters.endDate &&
     filters.startDate > filters.endDate;
-  const { data, loading, error } = useQuery<FinancialReportQuery>(
+  const { data, loading, error, refetch } = useQuery<FinancialReportQuery>(
     GET_FINANCIAL_REPORT,
     {
       variables: {
@@ -37,5 +37,6 @@ export const useFinancialReport = (filters: FinancialReportFilters) => {
     loading,
     error: error?.message ?? null,
     invalidDateRange,
+    refetch,
   };
 };

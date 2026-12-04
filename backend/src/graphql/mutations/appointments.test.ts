@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Types } from "mongoose";
 import { GraphQLError } from "graphql";
+import type { IContext } from "../../../connectionResolver.js";
+import { AppointmentScheduleConflictError } from "../../utils/appointmentSchedule.js";
 import {
+  appointmentMutations,
   resolveAppointmentDoctorId,
   normalizeAppointmentDiagnosis,
   snapshotAppointmentServices,
@@ -95,6 +98,159 @@ test("appointment booking rejects a client total that differs from database pric
       error.extensions.code === "BAD_USER_INPUT",
   );
   assert.doesNotThrow(() => validateSubmittedAppointmentTotal(25000, 25000));
+});
+
+test("appointment booking returns a structured scheduling conflict", async () => {
+  const patientId = new Types.ObjectId().toString();
+  const doctorId = new Types.ObjectId().toString();
+  const startTime = new Date(Date.now() + 60 * 60 * 1000);
+  const endTime = new Date(startTime.getTime() + 20 * 60 * 1000);
+  const context = {
+    authUser: {
+      _id: doctorId,
+      username: "doctor",
+      name: "Doctor",
+      role: "DOCTOR" as const,
+    },
+    models: {
+      Patients: { findById: async () => ({ _id: patientId }) },
+      Employees: { findOne: async () => ({ _id: doctorId, name: "Doctor" }) },
+      Appointments: {
+        createAppointment: async () => {
+          throw new AppointmentScheduleConflictError();
+        },
+      },
+    },
+  } as unknown as IContext;
+
+  await assert.rejects(
+    appointmentMutations.appointmentAdd(
+      null,
+      {
+        patientId,
+        doctorId,
+        startTime,
+        endTime,
+      },
+      context,
+    ),
+    (error: unknown) =>
+      error instanceof GraphQLError &&
+      error.extensions.code === "APPOINTMENT_CONFLICT" &&
+      error.message === "Энэ цаг дээр давхцсан захиалга байна.",
+  );
+});
+
+test("appointment rescheduling returns a structured scheduling conflict", async () => {
+  const appointmentId = new Types.ObjectId().toString();
+  const patientId = new Types.ObjectId().toString();
+  const doctorId = new Types.ObjectId().toString();
+  const startTime = new Date(Date.now() + 60 * 60 * 1000);
+  const endTime = new Date(startTime.getTime() + 20 * 60 * 1000);
+  const context = {
+    authUser: {
+      _id: new Types.ObjectId().toString(),
+      username: "admin",
+      name: "Admin",
+      role: "ADMIN" as const,
+    },
+    models: {
+      Patients: {
+        findById: () => ({ select: async () => ({ _id: patientId }) }),
+      },
+      Employees: {
+        findOne: async () => ({ _id: doctorId, name: "Doctor" }),
+      },
+      Appointments: {
+        updateAppointment: async () => {
+          throw new AppointmentScheduleConflictError();
+        },
+      },
+    },
+  } as unknown as IContext;
+
+  await assert.rejects(
+    appointmentMutations.appointmentEdit(
+      null,
+      {
+        _id: appointmentId,
+        patientId,
+        doctorId,
+        startTime,
+        endTime,
+      },
+      context,
+    ),
+    (error: unknown) =>
+      error instanceof GraphQLError &&
+      error.extensions.code === "APPOINTMENT_CONFLICT" &&
+      error.message === "Энэ цаг дээр давхцсан захиалга байна.",
+  );
+});
+
+test("reception can update an appointment payment status", async () => {
+  const appointmentId = new Types.ObjectId().toString();
+  let update: Record<string, unknown> | undefined;
+  const updatedAppointment = {
+    _id: new Types.ObjectId(appointmentId),
+    paymentStatus: "PAID",
+  };
+  const context = {
+    authUser: {
+      _id: new Types.ObjectId().toString(),
+      username: "reception",
+      name: "Reception",
+      role: "RECEPTION" as const,
+    },
+    models: {
+      Appointments: {
+        findByIdAndUpdate: async (
+          _id: string,
+          values: Record<string, unknown>,
+          options: Record<string, unknown>,
+        ) => {
+          update = values;
+          assert.deepEqual(options, { new: true });
+          return updatedAppointment;
+        },
+      },
+    },
+  } as unknown as IContext;
+
+  const result = await appointmentMutations.appointmentPaymentStatusUpdate(
+    null,
+    { appointmentId, paymentStatus: "PAID" },
+    context,
+  );
+
+  assert.deepEqual(update, { $set: { paymentStatus: "PAID" } });
+  assert.equal(result.paymentStatus, "PAID");
+});
+
+test("doctors cannot update appointment payment status", async () => {
+  const context = {
+    authUser: {
+      _id: new Types.ObjectId().toString(),
+      username: "doctor",
+      name: "Doctor",
+      role: "DOCTOR" as const,
+    },
+    models: {},
+  } as unknown as IContext;
+
+  await assert.rejects(
+    appointmentMutations.appointmentPaymentStatusUpdate(
+      null,
+      {
+        appointmentId: new Types.ObjectId().toString(),
+        paymentStatus: "PAID",
+      },
+      context,
+    ),
+    (error: unknown) =>
+      error instanceof GraphQLError &&
+      error.extensions.code === "FORBIDDEN",
+  );
 });
 
 test("appointment completion stores diagnosis code, name, and combined label", () => {

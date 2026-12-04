@@ -16,10 +16,6 @@ html {
   display: none;
 }
 
-#finance-report-print {
-  display: none;
-}
-
 @page {
   size: A4;
   margin: 18mm;

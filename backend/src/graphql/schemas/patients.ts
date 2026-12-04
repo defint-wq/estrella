@@ -220,6 +220,10 @@ export const mutations = `
         totalAmount: Float
         paymentStatus: PaymentStatus
     ): Appointment
+    appointmentPaymentStatusUpdate(
+        appointmentId: ID!
+        paymentStatus: PaymentStatus!
+    ): Appointment!
     appointmentEdit(_id: ID!, ${appointmentParams}): Appointment
     appointmentRemove(_id: ID!): String
 

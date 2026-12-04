@@ -18,6 +18,7 @@ export interface IEmployee {
   username: string;
   password: string;
   role: EmployeeRole;
+  scheduleRevision?: number;
 }
 
 export interface IEmployeeDocument extends IEmployee, Document {

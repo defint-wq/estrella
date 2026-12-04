@@ -7,16 +7,34 @@ import type {
 } from "../../../@types/Appointment.js";
 import { IContext } from "../../../connectionResolver.js"; // 👈 .js өргөтгөл нэмэв
 import { requireRoles } from "../../auth/session.js";
+import {
+  AppointmentDoctorUnavailableError,
+  AppointmentNotFoundError,
+  AppointmentPatientUnavailableError,
+  AppointmentScheduleConflictError,
+  AppointmentUpdateForbiddenError,
+  InvalidAppointmentIntervalError,
+  parseAppointmentInterval,
+} from "../../utils/appointmentSchedule.js";
 
 interface AppointmentAddArgs {
   patientId: string;
   doctorId: string;
-  startTime: string;
-  endTime: string;
+  startTime: Date | string;
+  endTime: Date | string;
   diagnosis?: string;
   serviceIds?: string[];
   totalAmount?: number;
   paymentStatus?: PaymentStatus;
+}
+
+interface AppointmentEditArgs {
+  _id: string;
+  patientId: string;
+  doctorId: string;
+  startTime: Date | string;
+  endTime: Date | string;
+  diagnosis?: string;
 }
 
 interface AvailableService {
@@ -24,6 +42,51 @@ interface AvailableService {
   name: string;
   price: number;
 }
+
+const parseAppointmentIntervalInput = (
+  startTime: Date | string,
+  endTime: Date | string,
+) => {
+  try {
+    return parseAppointmentInterval(startTime, endTime);
+  } catch (error) {
+    if (error instanceof InvalidAppointmentIntervalError) {
+      throw new GraphQLError(error.message, {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+    throw error;
+  }
+};
+
+const mapAppointmentSchedulingError = (error: unknown): GraphQLError | null => {
+  if (error instanceof AppointmentScheduleConflictError) {
+    return new GraphQLError(error.message, {
+      extensions: { code: "APPOINTMENT_CONFLICT" },
+    });
+  }
+  if (error instanceof AppointmentDoctorUnavailableError) {
+    return new GraphQLError(error.message, {
+      extensions: { code: "NOT_FOUND" },
+    });
+  }
+  if (error instanceof AppointmentNotFoundError) {
+    return new GraphQLError(error.message, {
+      extensions: { code: "NOT_FOUND" },
+    });
+  }
+  if (error instanceof AppointmentPatientUnavailableError) {
+    return new GraphQLError(error.message, {
+      extensions: { code: "NOT_FOUND" },
+    });
+  }
+  if (error instanceof AppointmentUpdateForbiddenError) {
+    return new GraphQLError(error.message, {
+      extensions: { code: "FORBIDDEN" },
+    });
+  }
+  return null;
+};
 
 export const snapshotAppointmentServices = (
   serviceIds: string[],
@@ -221,22 +284,15 @@ export const appointmentMutations = {
       });
     }
 
-    const start = new Date(startTime);
-    const end = new Date(endTime);
+    const { startTime: start, endTime: end } = parseAppointmentIntervalInput(
+      startTime,
+      endTime,
+    );
     const today = new Date();
 
-    if (start < today || end < today) {
+    if (start < today) {
       throw new GraphQLError(
         "Уулзалтын огноо өнгөрсөн цаг хугацаа байж болохгүй!",
-        {
-          extensions: { code: "BAD_USER_INPUT" },
-        },
-      );
-    }
-
-    if (start >= end) {
-      throw new GraphQLError(
-        "Уулзалтын эхлэх цаг дуусах цагаас өмнө байх ёстой!",
         {
           extensions: { code: "BAD_USER_INPUT" },
         },
@@ -277,11 +333,11 @@ export const appointmentMutations = {
         validateSubmittedAppointmentTotal(submittedTotalAmount, totalAmount);
       }
 
-      const newAppointment = await context.models.Appointments.create({
+      const newAppointment = await context.models.Appointments.createAppointment({
         patientId,
         doctorId: assignedDoctorId,
-        startTime,
-        endTime,
+        startTime: start,
+        endTime: end,
         status: "SCHEDULED",
         doctorName:
           context.authUser?.role === "DOCTOR"
@@ -293,16 +349,151 @@ export const appointmentMutations = {
         paymentStatus: paymentStatus ?? "PENDING",
       });
 
-      await context.models.Patients.findByIdAndUpdate(patientId, {
-        $push: { appointments: newAppointment._id },
-      });
-
       return newAppointment;
     } catch (error: unknown) {
       if (error instanceof GraphQLError) throw error;
+      const schedulingError = mapAppointmentSchedulingError(error);
+      if (schedulingError) throw schedulingError;
 
       console.error("Appointment үүсгэхэд алдаа гарлаа:", error);
       throw new GraphQLError("Уулзалт хадгалахад дотоод алдаа гарлаа.", {
+        extensions: { code: "INTERNAL_SERVER_ERROR" },
+      });
+    }
+  },
+
+  appointmentEdit: async (
+    _parent: unknown,
+    {
+      _id,
+      patientId,
+      doctorId,
+      startTime,
+      endTime,
+      diagnosis,
+    }: AppointmentEditArgs,
+    context: IContext,
+  ) => {
+    requireRoles(context.authUser, "ADMIN", "RECEPTION", "DOCTOR");
+    if (!mongoose.Types.ObjectId.isValid(_id)) {
+      throw new GraphQLError("Ирүүлсэн уулзалтын ID-ийн формат буруу байна.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+    if (!mongoose.Types.ObjectId.isValid(patientId)) {
+      throw new GraphQLError("Ирүүлсэн өвчтөний ID-ийн формат буруу байна.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+
+    const assignedDoctorId = resolveAppointmentDoctorId(
+      context.authUser,
+      doctorId,
+    );
+    if (!mongoose.Types.ObjectId.isValid(assignedDoctorId)) {
+      throw new GraphQLError("Эмчийн ID буруу байна.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+    const { startTime: start, endTime: end } = parseAppointmentIntervalInput(
+      startTime,
+      endTime,
+    );
+    if (start < new Date()) {
+      throw new GraphQLError(
+        "Уулзалтын огноо өнгөрсөн цаг хугацаа байж болохгүй!",
+        { extensions: { code: "BAD_USER_INPUT" } },
+      );
+    }
+
+    try {
+      const [patient, doctor] = await Promise.all([
+        context.models.Patients.findById(patientId).select("_id"),
+        context.models.Employees.findOne({
+          _id: assignedDoctorId,
+          role: "DOCTOR",
+        }),
+      ]);
+      if (!patient) {
+        throw new GraphQLError("Өвчтөн олдсонгүй.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+      if (!doctor) {
+        throw new GraphQLError("Сонгосон эмч олдсонгүй.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+
+      const updatedAppointment =
+        await context.models.Appointments.updateAppointment(
+          _id,
+          {
+            patientId,
+            doctorId: assignedDoctorId,
+            startTime: start,
+            endTime: end,
+            doctorName:
+              context.authUser?.role === "DOCTOR"
+                ? context.authUser.name
+                : doctor.name,
+            ...(diagnosis !== undefined ? { diagnosis } : {}),
+          },
+          context.authUser?.role === "DOCTOR"
+            ? context.authUser._id
+            : undefined,
+        );
+      if (!updatedAppointment) {
+        throw new GraphQLError("Ийм ID-тай уулзалт олдсонгүй.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+      return updatedAppointment;
+    } catch (error: unknown) {
+      if (error instanceof GraphQLError) throw error;
+      const schedulingError = mapAppointmentSchedulingError(error);
+      if (schedulingError) throw schedulingError;
+
+      console.error("Уулзалт шинэчлэхэд алдаа гарлаа:", error);
+      throw new GraphQLError("Уулзалт хадгалахад дотоод алдаа гарлаа.", {
+        extensions: { code: "INTERNAL_SERVER_ERROR" },
+      });
+    }
+  },
+
+  appointmentPaymentStatusUpdate: async (
+    _parent: unknown,
+    {
+      appointmentId,
+      paymentStatus,
+    }: { appointmentId: string; paymentStatus: PaymentStatus },
+    context: IContext,
+  ) => {
+    requireRoles(context.authUser, "ADMIN", "RECEPTION");
+    if (!mongoose.Types.ObjectId.isValid(appointmentId)) {
+      throw new GraphQLError("Ирүүлсэн уулзалтын ID-ийн формат буруу байна.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+
+    try {
+      const updatedAppointment =
+        await context.models.Appointments.findByIdAndUpdate(
+          appointmentId,
+          { $set: { paymentStatus } },
+          { new: true },
+        );
+      if (!updatedAppointment) {
+        throw new GraphQLError("Ийм ID-тай уулзалт олдсонгүй.", {
+          extensions: { code: "NOT_FOUND" },
+        });
+      }
+      return updatedAppointment;
+    } catch (error: unknown) {
+      if (error instanceof GraphQLError) throw error;
+
+      console.error("Төлбөрийн төлөв шинэчлэхэд алдаа гарлаа:", error);
+      throw new GraphQLError("Төлбөрийн төлөв шинэчлэхэд алдаа гарлаа.", {
         extensions: { code: "INTERNAL_SERVER_ERROR" },
       });
     }

@@ -36,6 +36,7 @@ export const employeeSchema = new Schema(
       enum: ["ADMIN", "RECEPTION", "DOCTOR"],
       required: true,
     },
+    scheduleRevision: { type: Number, default: 0, select: false },
   },
   { timestamps: true },
 );

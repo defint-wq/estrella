@@ -1,6 +1,7 @@
 import { CalendarDays, Clock, Stethoscope, type LucideIcon } from "lucide-react";
 import type { DashboardAppointment } from "../types";
 import { pageCardClass, secondaryButtonClass } from "../../app/ui/page";
+import { formatStaffName } from "../../app/ui/formatStaffName";
 import { formatDiagnosisLabel } from "../../patient/utils/diagnosis";
 
 interface AppointmentCardProps {
@@ -69,7 +70,7 @@ export const AppointmentCard = ({
           </span>
           <span className="inline-flex items-center gap-2 text-xs text-[#89847b]">
             <Stethoscope size={14} className="text-[#a48663]" />
-            {appointment.doctorName}
+            {formatStaffName(appointment.doctorName)}
           </span>
           <button
             type="button"

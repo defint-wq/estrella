@@ -1,4 +1,5 @@
 import React from "react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "./utils";
 
 export const pageCardClass =
@@ -72,6 +73,42 @@ export const PageContent = React.forwardRef<
   );
 });
 PageContent.displayName = "PageContent";
+
+export const PageHeader = ({
+  icon: Icon,
+  title,
+  description,
+  action,
+  children,
+}: {
+  icon: LucideIcon;
+  title: React.ReactNode;
+  description?: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) => (
+  <header className="flex-none bg-[#FAF8F5] pb-4 pt-6 lg:pt-8">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-700">
+            <Icon size={20} strokeWidth={1.6} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl font-bold text-stone-900">
+              {title}
+            </h1>
+            {description && (
+              <p className="mt-1 text-sm text-stone-500">{description}</p>
+            )}
+          </div>
+        </div>
+        {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
+      </div>
+      {children}
+    </div>
+  </header>
+);
 
 /** Хуудасны гарчиг (заавал биш) */
 export const PageTitle = ({

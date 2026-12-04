@@ -1,15 +1,17 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Pencil, Trash2, UserPlus, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Shield, Trash2, UserPlus, X } from "lucide-react";
 import {
   PageContainer,
   PageContent,
-  PageTitle,
+  PageHeader,
   dangerButtonClass,
   pageCardClass,
   pageInputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "../app/ui/page";
+import { Select } from "../app/ui/Select";
+import { formatStaffName } from "../app/ui/formatStaffName";
 import { parseEmployeeRegisterNumber } from "../app/ui/registerParser";
 import { useAuth } from "../auth/AuthContext";
 import { AvatarInput } from "../app/ui/AvatarInput";
@@ -166,8 +168,9 @@ export const AdminDashboard = () => {
 
   return (
     <PageContainer>
-      <PageContent>
-        <PageTitle title="Ажилтны эрх ба бүртгэл" />
+      <PageHeader icon={Shield} title="Ажилтны эрх ба бүртгэл" />
+
+      <PageContent className="pt-4 lg:pt-5">
         <form
           ref={formRef}
           onSubmit={handleSubmit}
@@ -239,14 +242,14 @@ export const AdminDashboard = () => {
             Нэвтрэх нэр
             <input name="username" autoComplete="username" required className={inputClass} />
           </label>
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="registration-password"
-              className="text-xs font-semibold text-[#6c6255]"
+              className="mb-1.5 block text-xs font-semibold text-[#6c6255]"
             >
               Нууц үг (12+ тэмдэгт, bcrypt limit 72 bytes)
             </label>
-            <div className="relative mt-1.5">
+            <div className="relative">
               <input
                 id="registration-password"
                 name="password"
@@ -278,14 +281,19 @@ export const AdminDashboard = () => {
               </button>
             </div>
           </div>
-          <label className="text-xs font-semibold text-[#6c6255]">
-            Эрх
-            <select name="role" className={inputClass}>
-              <option value="DOCTOR">Эмч</option>
-              <option value="RECEPTION">Бүртгэл</option>
-            </select>
+          <label className="block min-w-0 text-xs font-semibold text-[#6c6255]">
+            <span className="mb-1.5 block">Эрх</span>
+            <Select
+              name="role"
+              defaultValue="DOCTOR"
+              ariaLabel="Эрх"
+              options={[
+                { value: "DOCTOR", label: "Эмч" },
+                { value: "RECEPTION", label: "Бүртгэл" },
+              ]}
+            />
           </label>
-          <div className="flex items-end">
+          <div className="flex h-full items-end">
             <button
               type="submit"
               disabled={saving}
@@ -320,9 +328,7 @@ export const AdminDashboard = () => {
                     ) : null}
                     <div>
                       <p className="text-sm font-semibold text-[#45413b]">
-                        {employee.lastName || employee.firstName
-                          ? `${employee.lastName} ${employee.firstName}`.trim()
-                          : employee.name}
+                        {employeeName(employee)}
                       </p>
                       <p className="mt-1 text-xs text-[#89847b]">
                         {employee.username} · {employee.phone} · {employee.email ?? "И-мэйл бүртгэгдээгүй"}
@@ -496,14 +502,15 @@ export const AdminDashboard = () => {
                 </div>
                 <label className="text-xs font-semibold text-[#6c6255] sm:col-span-2">
                   Эрх
-                  <select
+                  <Select
                     name="role"
                     defaultValue={editingEmployee.role}
-                    className={inputClass}
-                  >
-                    <option value="DOCTOR">Эмч</option>
-                    <option value="RECEPTION">Бүртгэл</option>
-                  </select>
+                    ariaLabel="Эрх"
+                    options={[
+                      { value: "DOCTOR", label: "Эмч" },
+                      { value: "RECEPTION", label: "Бүртгэл" },
+                    ]}
+                  />
                 </label>
                 {operationError && (
                   <p role="alert" className="text-sm text-rose-700 sm:col-span-2">
@@ -537,7 +544,9 @@ export const AdminDashboard = () => {
 };
 
 const employeeName = (employee: EmployeeRecord) =>
-  `${employee.lastName} ${employee.firstName}`.trim() || employee.name;
+  formatStaffName(
+    `${employee.lastName} ${employee.firstName}`.trim() || employee.name,
+  );
 
 const getErrorMessage = (cause: unknown) =>
   cause instanceof Error ? cause.message : "Үйлдлийг гүйцэтгэж чадсангүй.";
