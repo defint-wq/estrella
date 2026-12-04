@@ -22,7 +22,7 @@ ehthumbs.db
 # Database (Хэрэв та орон нутагтаа SQLite, MongoDB файлууд хадгалдаг бол)
 *.sqlite
 *.sqlite-journal
-data/
+/data/
 
 # Logs & Debug
 logs/
