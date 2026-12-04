@@ -11,6 +11,7 @@ import {
 import { seedInitialAdmin } from "./src/config/adminSeed.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 4000;
 const allowedOrigin =
   process.env.FRONTEND_ORIGIN || "http://localhost:5173";
@@ -38,7 +39,10 @@ const startServer = async () => {
       requireAuthentication,
       expressMiddleware(apolloServer, {
         context: async ({ req }) =>
-          getContext((req as AuthenticatedRequest).authUser),
+          getContext(
+            (req as AuthenticatedRequest).authUser,
+            req.ip ?? req.socket.remoteAddress,
+          ),
       }),
     );
 

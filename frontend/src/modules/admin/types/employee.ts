@@ -7,6 +7,10 @@ export interface EmployeeRecord {
   lastName: string;
   username: string;
   phone: string;
+  email?: string | null;
+  age: number;
+  gender: "MALE" | "FEMALE";
+  dateOfBirth?: string | null;
   registerNumber: string;
   avatar?: string | null;
   role: EmployeeRole;
@@ -16,6 +20,7 @@ export interface CreateEmployeeVariables {
   firstName: string;
   lastName: string;
   phone: string;
+  email?: string;
   registerNumber: string;
   username: string;
   password: string;
@@ -27,6 +32,7 @@ export interface UpdateEmployeeVariables {
   firstName: string;
   lastName: string;
   phone: string;
+  email?: string | null;
   username: string;
   registerNumber: string;
   avatar: string | null;

@@ -4,6 +4,7 @@ import {
 } from "lucide-react";
 import { ConsultationForm } from "../../../components/ConsultationForm";
 import { secondaryButtonClass, dangerButtonClass } from "../../app/ui/page";
+import { formatDiagnosisLabel } from "../utils/diagnosis";
 import type {
   Appointment,
   AppointmentCompleteVariables,
@@ -13,6 +14,8 @@ interface AppointmentListProps {
   appointments: Appointment[];
   patientName: string;
   registrationNumber: string;
+  patientAge?: number | null;
+  patientGender?: "MALE" | "FEMALE" | null;
   onCancelAppointment: (appointmentId: string) => void;
   cancellingAppointment: boolean;
   cancelError: string | null;
@@ -34,6 +37,13 @@ const formatDate = (iso: string) => {
 const formatTime = (iso: string) => {
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const paymentStatusLabel = (status: string | null | undefined) => {
+  if (status === "PAID") return "Төлсөн";
+  if (status === "UNPAID") return "Төлөөгүй";
+  if (status === "PENDING") return "Хүлээгдэж буй";
+  return "";
 };
 
 const StatusBadge = ({ status }: { status: string }) => {
@@ -62,6 +72,8 @@ export const AppointmentList = ({
   appointments,
   patientName,
   registrationNumber,
+  patientAge,
+  patientGender,
   onCancelAppointment,
   cancellingAppointment,
   cancelError,
@@ -115,6 +127,11 @@ export const AppointmentList = ({
           const isCancelled = app.status === "CANCELLED";
           const isConfirming = confirmId === app._id;
           const isCancelling = cancellingAppointment;
+          const diagnosisLabel = formatDiagnosisLabel(
+            app.diagnosisCode,
+            app.diagnosisName,
+            app.diagnosis,
+          );
 
           return (
             <div
@@ -196,15 +213,34 @@ export const AppointmentList = ({
                 </div>
               </div>
 
+              {!!app.services?.length && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-[11px]">
+                  <p className="text-[#777168]">
+                    {app.services.map((service) => service.name).join(", ")}
+                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-bold text-stone-800">
+                      {new Intl.NumberFormat("mn-MN").format(
+                        app.totalAmount ?? 0,
+                      )}{" "}
+                      ₮
+                    </span>
+                    <span className="rounded-full bg-[#f3f0ea] px-2 py-1 font-semibold text-[#746753]">
+                      {paymentStatusLabel(app.paymentStatus)}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Бүртгэгдсэн онош */}
-              {app.status === "COMPLETED" && app.diagnosis && (
+              {app.status === "COMPLETED" && diagnosisLabel && (
                 <div className="flex items-start gap-2.5 rounded-xl border border-[#ece8e1] bg-white p-3">
                   <FileText size={15} className="mt-0.5 shrink-0 text-[#a48663]" />
                   <div className="space-y-0.5">
                     <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#9b8a73]">
                       Кабинетийн онош
                     </p>
-                    <p className="text-[12px] leading-relaxed text-[#5f594f]">{app.diagnosis}</p>
+                    <p className="text-[12px] leading-relaxed text-[#5f594f]">{diagnosisLabel}</p>
                   </div>
                 </div>
               )}
@@ -219,6 +255,8 @@ export const AppointmentList = ({
           appointment={selectedAppointment}
           patientName={patientName}
           registrationNumber={registrationNumber}
+          patientAge={patientAge}
+          patientGender={patientGender}
           canEdit={canEditAppointment(selectedAppointment)}
           saving={completingAppointment}
           error={completionError ?? ""}

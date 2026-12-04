@@ -28,11 +28,22 @@ export const GET_APPOINTMENTS: TypedDocumentNode<
         doctorName
         status
         diagnosis
+        diagnosisCode
+        diagnosisName
         examinationNotes
         symptoms
         treatment
+        services {
+          serviceId
+          name
+          price
+        }
+        totalAmount
+        paymentStatus
         patientName
         registrationNumber
+        patientAge
+        patientGender
       }
       pageInfo {
         totalPages

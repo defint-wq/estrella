@@ -1,4 +1,4 @@
-import { CircleUserRound, House, Shield, Users } from "lucide-react";
+import { Banknote, CircleUserRound, House, Shield, Users } from "lucide-react";
 
 export const GET_MODULES = (userRole?: string) => {
   const modules = [
@@ -8,6 +8,10 @@ export const GET_MODULES = (userRole?: string) => {
   if (userRole === "ADMIN" || userRole === "RECEPTION" || userRole === "DOCTOR") {
     modules.push({ path: "/patients", icon: Users, label: "Үйлчлүүлэгчид" });
     modules.push({ path: "/profile", icon: CircleUserRound, label: "Ажилтны мэдээлэл" });
+  }
+
+  if (userRole === "ADMIN" || userRole === "RECEPTION") {
+    modules.push({ path: "/finance", icon: Banknote, label: "Санхүү" });
   }
 
   if (userRole === "ADMIN") {

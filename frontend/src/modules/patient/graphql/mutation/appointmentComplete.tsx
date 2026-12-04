@@ -4,6 +4,8 @@ export const APPOINTMENT_COMPLETE = gql`
   mutation CompleteAppointment(
     $appointmentId: ID!
     $diagnosis: String!
+    $diagnosisCode: String
+    $diagnosisName: String
     $examinationNotes: String
     $symptoms: String
     $treatment: String
@@ -11,6 +13,8 @@ export const APPOINTMENT_COMPLETE = gql`
     appointmentComplete(
       appointmentId: $appointmentId
       diagnosis: $diagnosis
+      diagnosisCode: $diagnosisCode
+      diagnosisName: $diagnosisName
       examinationNotes: $examinationNotes
       symptoms: $symptoms
       treatment: $treatment
@@ -18,6 +22,8 @@ export const APPOINTMENT_COMPLETE = gql`
       _id
       status
       diagnosis
+      diagnosisCode
+      diagnosisName
       examinationNotes
       symptoms
       treatment

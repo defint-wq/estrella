@@ -154,7 +154,7 @@ export const PatientCard = ({
                 title="Засах"
                 className={`${secondaryButtonClass} size-10 p-0`}
               >
-                <Pencil size={15} />
+                <Pencil size={28} strokeWidth={2.5} />
               </button>
               <button
                 type="button"
@@ -164,7 +164,7 @@ export const PatientCard = ({
                 title="Устгах"
                 className={`${dangerButtonClass} size-10 p-0`}
               >
-                <Trash2 size={15} />
+                <Trash2 size={28} strokeWidth={2.5} />
               </button>
             </>
           )}
@@ -176,6 +176,12 @@ export const PatientCard = ({
           appointments={patient.appointments || []}
           patientName={fullName}
           registrationNumber={patient.registrationNumber ?? ""}
+          patientAge={patient.age}
+          patientGender={
+            patient.sex === "MALE" || patient.sex === "FEMALE"
+              ? patient.sex
+              : null
+          }
           onCancelAppointment={onCancelAppointment}
           cancellingAppointment={cancellingAppointment}
           cancelError={cancelError}

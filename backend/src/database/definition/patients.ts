@@ -12,6 +12,11 @@ export const patientSchema = new Schema(
     lastName: { type: String, required: true },
     age: { type: Number, required: true },
     sex: { type: String, enum: ["MALE", "FEMALE"] },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: "Employees",
+      index: true,
+    },
     // Өвчтөнтэй холбоотой уулзалтуудын ID-нуудыг хадгалах холбоос (Reference)
     appointments: [{ type: Schema.Types.ObjectId, ref: "Appointments" }],
   },

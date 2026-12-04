@@ -23,17 +23,29 @@ const getAdminSeed = (): IEmployee => {
     throw new Error("ADMIN_GENDER must be MALE or FEMALE.");
   }
 
+  const email = getAdminEmail();
   return {
     name: process.env.ADMIN_NAME?.trim() || "System Administrator",
     age,
     gender,
     phone: process.env.ADMIN_PHONE?.trim() || "0000000000",
+    ...(email ? { email } : {}),
+    emailVerified: true,
     registerNumber:
       process.env.ADMIN_REGISTER_NUMBER?.trim() || "ADMIN-INITIAL",
     username: process.env.ADMIN_USERNAME?.trim().toLowerCase() || "admin",
     password,
     role: "ADMIN",
   };
+};
+
+const getAdminEmail = (): string | undefined => {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) return undefined;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("ADMIN_EMAIL must be a valid email address.");
+  }
+  return email;
 };
 
 export const seedInitialAdmin = async (models: IModels) => {
@@ -44,6 +56,18 @@ export const seedInitialAdmin = async (models: IModels) => {
       throw new Error(
         `ADMIN_USERNAME "${seed.username}" already belongs to a non-admin employee.`,
       );
+    }
+    if (seed.email && !existing.email) {
+      existing.email = seed.email;
+      existing.emailVerified = true;
+      await existing.save();
+    } else if (
+      seed.email &&
+      existing.email === seed.email &&
+      !existing.emailVerified
+    ) {
+      existing.emailVerified = true;
+      await existing.save();
     }
     return;
   }

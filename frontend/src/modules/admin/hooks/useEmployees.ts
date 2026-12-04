@@ -17,6 +17,10 @@ const GET_EMPLOYEES = gql`
       avatar
       username
       phone
+      email
+      age
+      gender
+      dateOfBirth
       role
     }
   }
@@ -27,6 +31,7 @@ const ADD_EMPLOYEE = gql`
     $firstName: String!
     $lastName: String!
     $phone: String!
+    $email: String
     $registerNumber: String!
     $username: String!
     $password: String!
@@ -36,6 +41,7 @@ const ADD_EMPLOYEE = gql`
       firstName: $firstName
       lastName: $lastName
       phone: $phone
+      email: $email
       registerNumber: $registerNumber
       username: $username
       password: $password
@@ -45,6 +51,9 @@ const ADD_EMPLOYEE = gql`
       username
       firstName
       lastName
+      age
+      gender
+      dateOfBirth
     }
   }
 `;
@@ -55,6 +64,7 @@ const UPDATE_EMPLOYEE = gql`
     $firstName: String
     $lastName: String
     $phone: String
+    $email: String
     $username: String
     $registerNumber: String
     $avatar: String
@@ -65,6 +75,7 @@ const UPDATE_EMPLOYEE = gql`
       firstName: $firstName
       lastName: $lastName
       phone: $phone
+      email: $email
       username: $username
       registerNumber: $registerNumber
       avatar: $avatar
@@ -75,6 +86,10 @@ const UPDATE_EMPLOYEE = gql`
       lastName
       username
       phone
+      email
+      age
+      gender
+      dateOfBirth
       registerNumber
       avatar
       role

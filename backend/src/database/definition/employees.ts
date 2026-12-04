@@ -8,8 +8,20 @@ export const employeeSchema = new Schema(
     lastName: { type: String, trim: true, default: "" },
     age: { type: Number, required: true },
     gender: { type: String, enum: ["MALE", "FEMALE"], required: true },
+    dateOfBirth: { type: Date },
     avatar: { type: String, trim: true },
     phone: { type: String, required: true, trim: true },
+    email: {
+      type: String,
+      required: false,
+      trim: true,
+      lowercase: true,
+      index: {
+        unique: true,
+        partialFilterExpression: { email: { $type: "string" } },
+      },
+    },
+    emailVerified: { type: Boolean, required: true, default: true },
     registerNumber: { type: String, required: true, unique: true, trim: true },
     username: {
       type: String,

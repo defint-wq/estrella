@@ -25,9 +25,18 @@ export const GET_PATIENTS: TypedDocumentNode<
           doctorName
           status
           diagnosis
+          diagnosisCode
+          diagnosisName
           examinationNotes
           symptoms
           treatment
+          services {
+            serviceId
+            name
+            price
+          }
+          totalAmount
+          paymentStatus
         }
       }
       pageInfo {

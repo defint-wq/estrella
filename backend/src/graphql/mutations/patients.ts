@@ -17,7 +17,7 @@ export const patientMutations = {
     args: PatientAddArgs,
     context: IContext,
   ) => {
-    requireRoles(context.authUser, "ADMIN", "RECEPTION");
+    requireRoles(context.authUser, "ADMIN", "RECEPTION", "DOCTOR");
     const { registrationNumber, firstName, lastName, age, sex } = args;
 
     if (age <= 0 || age > 130) {
@@ -47,6 +47,9 @@ export const patientMutations = {
         lastName,
         age,
         sex,
+        ...(context.authUser?.role === "DOCTOR"
+          ? { createdBy: context.authUser._id }
+          : {}),
       });
       return newPatient;
     } catch (error) {

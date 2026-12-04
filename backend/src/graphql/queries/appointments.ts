@@ -37,6 +37,8 @@ export const appointmentQueries = {
             $or: [
               { doctorName: searchRegex },
               { diagnosis: searchRegex },
+              { diagnosisCode: searchRegex },
+              { diagnosisName: searchRegex },
               { examinationNotes: searchRegex },
               { symptoms: searchRegex },
               { treatment: searchRegex },
@@ -65,7 +67,7 @@ export const appointmentQueries = {
       const patients = await context.models.Patients.find({
         _id: { $in: patientIds },
       })
-        .select("firstName lastName registrationNumber")
+        .select("firstName lastName registrationNumber age sex")
         .lean();
       const patientsById = new Map(
         patients.map((patient) => [patient._id.toString(), patient]),
@@ -79,6 +81,8 @@ export const appointmentQueries = {
           ...appointment,
           patientName: `${patient.lastName} ${patient.firstName}`.trim(),
           registrationNumber: patient.registrationNumber,
+          patientAge: patient.age,
+          patientGender: patient.sex,
         }];
       });
       const totalPages = Math.ceil(totalCount / perPage);

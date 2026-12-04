@@ -10,6 +10,10 @@
     "build": "tsc -b && vite build && tsc -p tsconfig.backend.json",
     "start": "node dist/backend/index.js",
     "lint": "eslint .",
+    "test:email": "tsx --test backend/src/services/email.test.ts backend/src/services/emailRateLimit.test.ts",
+    "test:registration": "tsx --test shared/employeeRegistration.test.ts",
+    "test:rbac": "tsx --test backend/src/graphql/mutations/appointments.test.ts",
+    "test:finance": "tsx --test backend/src/graphql/queries/financialReport.test.ts frontend/src/modules/finance/utils/exportFinancialReportCsv.test.ts",
     "preview": "vite preview"
   },
   "engines": {
@@ -35,6 +39,7 @@
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.17.0",
     "react-to-print": "^3.3.0",
+    "resend": "^5.0.0",
     "scalar": "^0.3.6",
     "tailwind-merge": "^3.6.0"
   },

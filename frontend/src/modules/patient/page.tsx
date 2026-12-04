@@ -42,16 +42,24 @@ export const PatientPage = () => {
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
 
+  const canManagePatients =
+    user?.role === "ADMIN" || user?.role === "RECEPTION";
+  const canAddPatients = canManagePatients || user?.role === "DOCTOR";
+  const currentDoctor =
+    user?.role === "DOCTOR"
+      ? { _id: user._id, name: user.name }
+      : null;
+
   const patientQuery = usePatients(searchQuery);
   const addPatient = usePatientAdd();
   const editPatient = usePatientEdit();
   const removePatient = usePatientRemove();
-  const appointmentBooking = useAppointmentBooking(selectedPatientId !== null);
+  const appointmentBooking = useAppointmentBooking(
+    selectedPatientId !== null,
+    currentDoctor,
+  );
   const appointmentCancel = useAppointmentCancel();
   const appointmentCompletion = useAppointmentCompletion();
-
-  const canManagePatients =
-    user?.role === "ADMIN" || user?.role === "RECEPTION";
 
   const handleAddPatient = (variables: PatientAddVariables) => {
     setActionError("");
@@ -135,7 +143,7 @@ export const PatientPage = () => {
         <div className="sticky top-0 z-30 bg-[#FAF8F5]/95 pb-4 pt-2 backdrop-blur-md">
           <PatientHeader
             action={
-              canManagePatients ? (
+              canAddPatients ? (
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(true)}
@@ -186,7 +194,7 @@ export const PatientPage = () => {
           loadingMore={patientQuery.isRefreshing || patientQuery.loadingMore}
           loadMoreError={patientQuery.loadMoreError}
           onLoadMore={patientQuery.loadMore}
-          canSchedule={user?.role !== "DOCTOR"}
+          canSchedule={Boolean(user)}
           canManage={canManagePatients}
           deletingPatient={deletingPatientId !== null}
           onSchedule={setSelectedPatientId}
@@ -201,7 +209,7 @@ export const PatientPage = () => {
           canEditAppointment={canEditAppointment}
         />
 
-        {isAddModalOpen && canManagePatients && (
+        {isAddModalOpen && canAddPatients && (
           <PatientAddModal
             onClose={() => setIsAddModalOpen(false)}
             onSubmit={handleAddPatient}
@@ -223,6 +231,9 @@ export const PatientPage = () => {
             patientId={selectedPatientId}
             patients={appointmentBooking.patients}
             doctors={appointmentBooking.doctors}
+            services={appointmentBooking.services}
+            bankSettings={appointmentBooking.bankSettings}
+            currentDoctor={currentDoctor}
             dataLoading={appointmentBooking.loading}
             loading={appointmentBooking.saving}
             error={appointmentBooking.error?.message}

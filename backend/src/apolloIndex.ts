@@ -7,7 +7,13 @@ import { requireRoles } from "./auth/session.js";
 import { appointmentMutations } from "./graphql/mutations/appointments.js";
 import { patientMutations } from "./graphql/mutations/patients.js";
 import { appointmentQueries } from "./graphql/queries/appointments.js";
+import { diagnosisQueries } from "./graphql/queries/diagnoses.js";
+import { financialReportQueries } from "./graphql/queries/financialReport.js";
 import { patientQueries } from "./graphql/queries/patients.js";
+import {
+  clinicSettingsMutations,
+  clinicSettingsQueries,
+} from "./graphql/clinicSettings.js";
 import { mutations, queries, types } from "./graphql/schemas/patients.js";
 import { parseEmployeeRegisterNumber } from "./utils/employeeRegistration.js";
 import type { EmployeeRole } from "../@types/Employee.js";
@@ -22,6 +28,7 @@ type CreateEmployeeArgs = {
   firstName: string;
   lastName: string;
   phone: string;
+  email?: string | null;
   registerNumber: string;
   username: string;
   password: string;
@@ -35,11 +42,13 @@ const createEmployee = async (
 ) => {
   requireRoles(context.authUser, "ADMIN");
   const registration = parseEmployeeRegisterNumber(args.registerNumber);
+  const email = args.email?.trim().toLowerCase() || undefined;
   if (
     (args.role !== "DOCTOR" && args.role !== "RECEPTION") ||
     !args.firstName.trim() ||
     !args.lastName.trim() ||
     !args.phone.trim() ||
+    (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
     !registration ||
     !args.username.trim() ||
     args.password.length < 12 ||
@@ -50,18 +59,31 @@ const createEmployee = async (
     });
   }
 
-  return context.models.Employees.create({
+  if (email) {
+    const existingEmail = await context.models.Employees.findOne({ email });
+    if (existingEmail) {
+      throw new GraphQLError("This email address is already in use.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+  }
+
+  const employee = await context.models.Employees.create({
     firstName: args.firstName.trim(),
     lastName: args.lastName.trim(),
     name: `${args.lastName.trim()} ${args.firstName.trim()}`,
     age: registration.age,
     gender: registration.gender,
+    dateOfBirth: registration.dateOfBirth,
     phone: args.phone.trim(),
+    ...(email ? { email } : {}),
+    emailVerified: true,
     registerNumber: registration.registerNumber,
     username: args.username.trim().toLowerCase(),
     password: args.password,
     role: args.role,
   });
+  return employee;
 };
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -121,6 +143,7 @@ type UpdateEmployeeArgs = {
   firstName?: string | null;
   lastName?: string | null;
   phone?: string | null;
+  email?: string | null;
   username?: string | null;
   registerNumber?: string | null;
   avatar?: string | null;
@@ -168,6 +191,7 @@ const updateEmployee = async (
   }
   if (
     values.every((value) => value === undefined || value === null) &&
+    args.email === undefined &&
     args.role == null &&
     args.avatar === undefined
   ) {
@@ -181,10 +205,13 @@ const updateEmployee = async (
     lastName?: string;
     name?: string;
     phone?: string;
+    email?: string;
+    emailVerified?: boolean;
     username?: string;
     registerNumber?: string;
     age?: number;
     gender?: "MALE" | "FEMALE";
+    dateOfBirth?: Date;
     avatar?: string | null;
     role?: "DOCTOR" | "RECEPTION";
   } = {};
@@ -200,6 +227,38 @@ const updateEmployee = async (
       });
     }
     updates.username = username;
+  }
+
+  let emailChanged = false;
+  let unsetEmail = false;
+  if (args.email !== undefined) {
+    const nextEmail = args.email?.trim().toLowerCase() || undefined;
+    emailChanged = nextEmail !== employee.email;
+    if (
+      nextEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)
+    ) {
+      throw new GraphQLError("Invalid email address.", {
+        extensions: { code: "BAD_USER_INPUT" },
+      });
+    }
+    if (emailChanged) {
+      if (nextEmail) {
+        const existing = await context.models.Employees.findOne({
+          email: nextEmail,
+          _id: { $ne: employee._id },
+        });
+        if (existing) {
+          throw new GraphQLError("This email address is already in use.", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        updates.email = nextEmail;
+      } else {
+        unsetEmail = true;
+      }
+      updates.emailVerified = true;
+    }
   }
 
   if (args.registerNumber != null) {
@@ -222,6 +281,7 @@ const updateEmployee = async (
     updates.registerNumber = registration.registerNumber;
     updates.age = registration.age;
     updates.gender = registration.gender;
+    updates.dateOfBirth = registration.dateOfBirth;
   }
 
   if (args.avatar !== undefined) {
@@ -237,14 +297,23 @@ const updateEmployee = async (
     }`.trim();
   }
 
+  const updateOperation = {
+    $set: updates,
+    ...(unsetEmail ? { $unset: { email: "" } } : {}),
+  };
   const updatedEmployee = await context.models.Employees.findOneAndUpdate(
     { _id: employee._id, role: { $in: ["DOCTOR", "RECEPTION"] } },
-    { $set: updates },
+    updateOperation,
     { new: true, runValidators: true },
   );
   if (!updatedEmployee) {
     throw new GraphQLError("Employee not found or cannot be edited.", {
       extensions: { code: "NOT_FOUND" },
+    });
+  }
+  if (emailChanged) {
+    await context.models.AuthEmailTokens.deleteMany({
+      employeeId: employee._id,
     });
   }
   return updatedEmployee;
@@ -369,6 +438,9 @@ const resolvers = {
   Query: {
     ...patientQueries,
     ...appointmentQueries,
+    ...diagnosisQueries,
+    ...financialReportQueries,
+    ...clinicSettingsQueries,
     employees: async (
       _parent: unknown,
       args: { role?: "ADMIN" | "RECEPTION" | "DOCTOR" },
@@ -376,9 +448,15 @@ const resolvers = {
     ) => {
       requireRoles(context.authUser, "ADMIN", "RECEPTION", "DOCTOR");
       const role = context.authUser?.role === "ADMIN" ? args.role : "DOCTOR";
-      return context.models.Employees.find(role ? { role } : {})
+      const filters = {
+        ...(role ? { role } : {}),
+        ...(context.authUser?.role === "DOCTOR"
+          ? { _id: context.authUser._id }
+          : {}),
+      };
+      return context.models.Employees.find(filters)
         .select(
-          "_id name firstName lastName age gender avatar phone registerNumber username role",
+          "_id name firstName lastName age gender dateOfBirth avatar phone email registerNumber username role",
         )
         .sort({ name: 1 })
         .lean();
@@ -410,6 +488,7 @@ const resolvers = {
   Mutation: {
     ...patientMutations,
     ...appointmentMutations,
+    ...clinicSettingsMutations,
     createEmployee,
     employeeAdd: createEmployee,
     updateEmployee,

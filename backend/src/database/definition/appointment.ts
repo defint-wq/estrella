@@ -1,6 +1,15 @@
 import { model, Schema } from "mongoose";
 import { IAppointmentDocument } from "../../../@types/Appointment.js";
 
+const appointmentServiceSchema = new Schema(
+  {
+    serviceId: { type: Schema.Types.ObjectId, required: true },
+    name: { type: String, required: true },
+    price: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
+
 export const appointmentSchema = new Schema(
   {
     // Аль өвчтөнд хамааралтайг заах холбоос (Reference)
@@ -15,9 +24,18 @@ export const appointmentSchema = new Schema(
       default: "SCHEDULED",
     },
     diagnosis: { type: String },
+    diagnosisCode: { type: String, trim: true },
+    diagnosisName: { type: String, trim: true },
     examinationNotes: { type: String, trim: true },
     symptoms: { type: String, trim: true },
     treatment: { type: String, trim: true },
+    services: { type: [appointmentServiceSchema], default: [] },
+    totalAmount: { type: Number, min: 0, default: 0 },
+    paymentStatus: {
+      type: String,
+      enum: ["PAID", "UNPAID", "PENDING"],
+      default: "PENDING",
+    },
   },
   {
     timestamps: true,

@@ -14,12 +14,20 @@ export const patientQueries = {
       const page = args.page || 1;
       const perPage = args.perPage || 10;
       const skip = (page - 1) * perPage;
-      const patientIds =
-        context.authUser?.role === "DOCTOR"
-          ? await models.Appointments.distinct("patientId", {
-              doctorId: context.authUser._id,
-            })
-          : undefined;
+      let patientIds: string[] | undefined;
+      if (context.authUser?.role === "DOCTOR") {
+        const [scheduledPatientIds, createdPatientIds] = await Promise.all([
+          models.Appointments.distinct("patientId", {
+            doctorId: context.authUser._id,
+          }),
+          models.Patients.distinct("_id", {
+            createdBy: context.authUser._id,
+          }),
+        ]);
+        patientIds = [...scheduledPatientIds, ...createdPatientIds].map(
+          (id) => id.toString(),
+        );
+      }
       const filter = {
         ...createPatientSearchFilter(args.search),
         ...(patientIds ? { _id: { $in: patientIds } } : {}),

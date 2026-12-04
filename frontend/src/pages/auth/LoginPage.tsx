@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { KeyRound, Stethoscope } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, KeyRound, Stethoscope } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../modules/auth/AuthContext";
 import {
   pageCardClass,
@@ -14,6 +14,7 @@ export const LoginPage = () => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const requestedPath = (
@@ -38,7 +39,7 @@ export const LoginPage = () => {
 
     try {
       await login(username, password);
-      navigate(redirectTo, { replace: true });
+      window.location.assign(redirectTo);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Нэвтрэхэд алдаа гарлаа.",
@@ -55,7 +56,7 @@ export const LoginPage = () => {
           </div>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">
-              Clinic portal
+              bodhi system
             </p>
             <p className="mt-1 text-sm font-semibold tracking-tight text-stone-900">
               Эмнэлгийн ажилтны систем
@@ -86,7 +87,7 @@ export const LoginPage = () => {
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-stone-700">
-                Нэвтрэх нэр
+                Нэвтрэх нэр, утас эсвэл имэйл
               </span>
               <input
                 autoComplete="username"
@@ -102,30 +103,44 @@ export const LoginPage = () => {
               />
             </label>
 
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-stone-700">
+            <div>
+              <label
+                htmlFor="login-password"
+                className="mb-2 block text-sm font-semibold text-stone-700"
+              >
                 Нууц үг
-              </span>
-              <input
-                autoComplete="current-password"
-                className={pageInputClass}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setError(null);
-                }}
-                placeholder="Нууц үгээ оруулна уу"
-                required
-                type="password"
-                value={password}
-              />
-            </label>
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  autoComplete="current-password"
+                  className={`${pageInputClass} pr-12`}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="Нууц үгээ оруулна уу"
+                  required
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Нууц үг нуух" : "Нууц үг харуулах"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-3 flex items-center text-stone-500 hover:text-stone-800"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
 
             {(error || authError) && (
               <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800" role="alert">
                 {error || authError}
               </p>
             )}
-
             <button
               type="submit"
               disabled={loading}
@@ -134,6 +149,12 @@ export const LoginPage = () => {
               <KeyRound size={17} />
               Нэвтрэх
             </button>
+            <Link
+              to="/password-reset"
+              className="block text-center text-sm font-semibold text-stone-600 underline"
+            >
+              Нууц үг мартсан уу?
+            </Link>
             <p className="text-center text-xs leading-5 text-stone-500">
               Нэвтрэх мэдээлэл хамгаалагдсан холболтоор илгээгдэнэ.
             </p>

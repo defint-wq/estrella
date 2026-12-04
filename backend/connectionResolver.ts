@@ -8,6 +8,9 @@ import {
   loadEmployeeModel,
 } from "./src/database/models/Employees.js";
 import { loadAuthSessionModel } from "./src/database/models/AuthSessions.js";
+import { loadAuthEmailTokenModel } from "./src/database/models/AuthEmailTokens.js";
+import { loadServiceModel } from "./src/database/models/Services.js";
+import { loadBankSettingsModel } from "./src/database/models/BankSettings.js";
 import type { IAuthUser } from "./@types/Employee.js";
 
 const uri = process.env.MONGO_URL;
@@ -22,17 +25,24 @@ export interface IModels {
   Appointments: IAppointmentModel;
   Employees: IEmployeeModel;
   AuthSessions: ReturnType<typeof loadAuthSessionModel>;
+  AuthEmailTokens: ReturnType<typeof loadAuthEmailTokenModel>;
+  Services: ReturnType<typeof loadServiceModel>;
+  BankSettings: ReturnType<typeof loadBankSettingsModel>;
 }
 
 export interface IContext {
   models: IModels;
   authUser?: IAuthUser;
+  requestIp?: string;
 }
 
 let models: IModels | null = null;
 
-export const getContext = (authUser?: IAuthUser): IContext => {
-  return { models: getModels(), authUser };
+export const getContext = (
+  authUser?: IAuthUser,
+  requestIp?: string,
+): IContext => {
+  return { models: getModels(), authUser, requestIp };
 };
 
 export const initModels = () => {
@@ -41,6 +51,9 @@ export const initModels = () => {
   models.Appointments = loadAppointmentClass(models);
   models.Employees = loadEmployeeModel();
   models.AuthSessions = loadAuthSessionModel();
+  models.AuthEmailTokens = loadAuthEmailTokenModel();
+  models.Services = loadServiceModel();
+  models.BankSettings = loadBankSettingsModel();
   return models;
 };
 

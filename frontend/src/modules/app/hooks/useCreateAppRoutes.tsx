@@ -41,9 +41,27 @@ const LoginPage = lazy(() =>
   })),
 );
 
+const VerifyEmailPage = lazy(() =>
+  import("../../../pages/auth/VerifyEmailPage").then((module) => ({
+    default: module.VerifyEmailPage,
+  })),
+);
+
+const PasswordResetPage = lazy(() =>
+  import("../../../pages/auth/PasswordResetPage").then((module) => ({
+    default: module.PasswordResetPage,
+  })),
+);
+
 const AdminDashboard = lazy(() =>
   import("../../admin/page").then((module) => ({
     default: module.AdminDashboard,
+  })),
+);
+
+const FinanceReportPage = lazy(() =>
+  import("../../finance/page").then((module) => ({
+    default: module.FinanceReportPage,
   })),
 );
 
@@ -63,6 +81,22 @@ export const useCreateAppRouter = () => {
               <LoginPage />
             </Suspense>
           } />
+          <Route
+            path="/verify-email"
+            element={
+              <Suspense fallback={<HomeFallback />}>
+                <VerifyEmailPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/password-reset"
+            element={
+              <Suspense fallback={<HomeFallback />}>
+                <PasswordResetPage />
+              </Suspense>
+            }
+          />
           <Route element={<ProtectedRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/" element={<Navigate to="/home/pending" replace />} />
@@ -103,6 +137,20 @@ export const useCreateAppRouter = () => {
                   </Suspense>
                 }
               />
+              <Route
+                element={
+                  <RoleGuard allowedRoles={["ADMIN", "RECEPTION"]} />
+                }
+              >
+                <Route
+                  path="/finance"
+                  element={
+                    <Suspense fallback={<HomeFallback />}>
+                      <FinanceReportPage />
+                    </Suspense>
+                  }
+                />
+              </Route>
               <Route element={<RoleGuard allowedRoles={["ADMIN"]} />}>
                 <Route
                   path="/admin"

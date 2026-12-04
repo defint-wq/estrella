@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useLazyQuery } from "@apollo/client/react";
 import { FileText, Printer, X } from "lucide-react";
+import bodhiMedLogo from "../assets/bodhi-med-logo.png";
 import type {
   Appointment,
   AppointmentCompleteVariables,
@@ -11,11 +13,16 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../modules/app/ui/page";
+import { GET_DIAGNOSES } from "../modules/patient/graphql/query/diagnoses";
+import { formatDiagnosisLabel, getDiagnosisParts } from "../modules/patient/utils/diagnosis";
+import { formatDoctorDisplayName } from "../modules/patient/utils/formatDoctorDisplayName";
 
 interface ConsultationFormProps {
   appointment: Appointment;
   patientName: string;
   registrationNumber: string;
+  patientAge?: number | null;
+  patientGender?: "MALE" | "FEMALE" | null;
   canEdit: boolean;
   saving: boolean;
   error?: string;
@@ -40,6 +47,8 @@ export const ConsultationForm = ({
   appointment,
   patientName,
   registrationNumber,
+  patientAge,
+  patientGender,
   canEdit,
   saving,
   error = "",
@@ -50,10 +59,51 @@ export const ConsultationForm = ({
   const [examinationNotes, setExaminationNotes] = useState(appointment.examinationNotes ?? "");
   const [symptoms, setSymptoms] = useState(appointment.symptoms ?? "");
   const [treatment, setTreatment] = useState(appointment.treatment ?? "");
-  const [diagnosis, setDiagnosis] = useState(appointment.diagnosis ?? "");
+  const initialDiagnosis = getDiagnosisParts(
+    appointment.diagnosisCode,
+    appointment.diagnosisName,
+    appointment.diagnosis,
+  );
+  const [diagnosisCode, setDiagnosisCode] = useState(initialDiagnosis.code);
+  const [diagnosisName, setDiagnosisName] = useState(initialDiagnosis.name);
+  const [diagnosisSearch, setDiagnosisSearch] = useState("");
   const [saved, setSaved] = useState(appointment.status === "COMPLETED");
   const [validationError, setValidationError] = useState("");
   const isReadOnly = appointment.status === "CANCELLED" || !canEdit;
+  const [loadDiagnoses, {
+    data: diagnosisSearchData,
+    loading: diagnosisSearchLoading,
+    error: diagnosisSearchError,
+  }] = useLazyQuery(GET_DIAGNOSES, { fetchPolicy: "network-only" });
+  const contextSearch = [
+    symptoms,
+    examinationNotes,
+    treatment,
+    ...(appointment.services ?? []).map((service) => service.name),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 100);
+  const diagnosisLookup = diagnosisSearch.trim() || contextSearch;
+  const diagnosisLabel = formatDiagnosisLabel(
+    diagnosisCode,
+    diagnosisName,
+    diagnosisName,
+  );
+  const diagnosisOptions = diagnosisSearchData?.diagnoses.list ?? [];
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      void loadDiagnoses({
+        variables: {
+          search: diagnosisLookup || undefined,
+          page: 1,
+          perPage: 12,
+        },
+      });
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [diagnosisLookup, loadDiagnoses]);
 
   const markChanged = () => {
     setSaved(false);
@@ -63,7 +113,7 @@ export const ConsultationForm = ({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isReadOnly) return;
-    if (!diagnosis.trim()) {
+    if (!diagnosisName.trim()) {
       setValidationError("Оношоо оруулна уу.");
       return;
     }
@@ -72,7 +122,9 @@ export const ConsultationForm = ({
     try {
       await onSave({
         appointmentId: appointment._id,
-        diagnosis: diagnosis.trim(),
+        diagnosis: diagnosisLabel,
+        diagnosisCode: diagnosisCode || undefined,
+        diagnosisName: diagnosisName.trim(),
         examinationNotes: examinationNotes.trim(),
         symptoms: symptoms.trim(),
         treatment: treatment.trim(),
@@ -186,21 +238,101 @@ export const ConsultationForm = ({
               />
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-sm font-semibold text-[#514a40]">Онош</span>
-              <textarea
-                value={diagnosis}
-                onChange={(event) => {
-                  setDiagnosis(event.target.value);
-                  markChanged();
-                }}
-                disabled={isReadOnly}
-                rows={3}
-                required={!isReadOnly}
-                className={pageTextAreaClass}
-                placeholder="Оношоо оруулна уу."
-              />
-            </label>
+            <section className="space-y-2.5">
+              <label htmlFor="diagnosis-search" className="block space-y-1.5">
+                <span className="text-sm font-semibold text-[#514a40]">Онош хайх, санал</span>
+                <input
+                  id="diagnosis-search"
+                  type="search"
+                  value={diagnosisSearch}
+                  maxLength={100}
+                  onChange={(event) => {
+                    setDiagnosisSearch(event.target.value);
+                    markChanged();
+                  }}
+                  disabled={isReadOnly}
+                  className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-[#b49a73] focus:ring-2 focus:ring-[#b49a73]/20 disabled:bg-stone-100"
+                  placeholder="Код, нэр эсвэл тэмдэглэлээр хайх"
+                />
+              </label>
+
+              {diagnosisSearchLoading && (
+                <p className="text-xs text-[#89847b]">Онош хайж байна...</p>
+              )}
+              {diagnosisSearchError && (
+                <p role="alert" className="text-xs text-rose-700">
+                  Онош хайхад алдаа гарлаа: {diagnosisSearchError.message}
+                </p>
+              )}
+              {!diagnosisSearchLoading && diagnosisOptions.length > 0 && (
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-[#ece8e1] bg-white p-2">
+                  <p className="px-2 py-1 text-[11px] font-medium text-[#89847b]">
+                    {diagnosisSearch.trim()
+                      ? "Хайлтын үр дүн"
+                      : "Зовиур, тэмдэглэл, үйлчилгээтэй холбоотой санал"}
+                  </p>
+                  {diagnosisOptions.map((option) => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      disabled={isReadOnly}
+                      onClick={() => {
+                        setDiagnosisCode(option.code);
+                        setDiagnosisName(option.name);
+                        setDiagnosisSearch("");
+                        markChanged();
+                      }}
+                      className="w-full rounded-lg px-2.5 py-2 text-left text-sm text-[#45413b] transition hover:bg-[#f5f2ec] disabled:cursor-default"
+                    >
+                      <span className="font-semibold">{option.code}</span>
+                      <span className="text-[#89847b]"> — </span>
+                      <span>{option.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!diagnosisSearchLoading &&
+                !diagnosisSearchError &&
+                diagnosisLookup &&
+                diagnosisOptions.length === 0 && (
+                  <p className="text-xs text-[#89847b]">Тохирох онош олдсонгүй.</p>
+                )}
+
+              {diagnosisCode && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#ece8e1] bg-[#f7f5f1] px-3.5 py-2.5 text-sm">
+                  <span className="font-semibold text-[#514a40]">{diagnosisLabel}</span>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDiagnosisCode("");
+                        markChanged();
+                      }}
+                      className="shrink-0 text-xs font-medium text-[#89785f] underline"
+                    >
+                      Код арилгах
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <label className="block space-y-1.5">
+                <span className="text-sm font-semibold text-[#514a40]">Оношийн нэр, тайлбар</span>
+                <textarea
+                  value={diagnosisName}
+                  maxLength={500}
+                  onChange={(event) => {
+                    setDiagnosisName(event.target.value);
+                    markChanged();
+                  }}
+                  disabled={isReadOnly}
+                  rows={2}
+                  required={!isReadOnly}
+                  className={pageTextAreaClass}
+                  placeholder="Санал сонгох эсвэл оношоо бичнэ үү."
+                />
+              </label>
+            </section>
 
             {(validationError || error) && (
               <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -235,37 +367,106 @@ export const ConsultationForm = ({
                 </button>
               )}
             </div>
+            {saved && (
+              <p className="text-right text-xs text-[#89847b]">
+                PDF дээр URL харагдвал Print / Save as PDF цонхноос “Headers and footers”-г унтраана уу.
+              </p>
+            )}
           </form>
         </section>
       </div>
 
-      <article id="consultation-print" className="print-report" aria-hidden="true">
-        <header className="border-b-2 border-[#8b7658] pb-5">
-          <h1 className="text-2xl font-bold tracking-wide">Dr.Munkh</h1>
-          <p className="mt-1 text-sm text-gray-600">Эмнэлгийн үзлэгийн тайлан</p>
+      <article
+        id="consultation-print"
+        className="print-report am20-report"
+        aria-hidden="true"
+      >
+        <header className="am20-header">
+          <img
+            src={bodhiMedLogo}
+            alt="Bodhi Med"
+            className="am20-logo"
+          />
+          <div className="am20-header-copy">
+            <h1>АМБУЛАТОРИОР ЭМЧЛҮҮЛЭГЧДИЙН КАРТ</h1>
+            <p className="am20-form-code">Эрүүл мэндийн бүртгэлийн маягт AM-20</p>
+          </div>
         </header>
-        <section className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
-          <p><strong>Үйлчлүүлэгч:</strong> {patientName || "—"}</p>
-          <p><strong>Регистр:</strong> {registrationNumber || "—"}</p>
-          <p><strong>Эмч:</strong> {appointment.doctorName}</p>
-          <p><strong>Үзлэгийн огноо:</strong> {formatDate(appointment.startTime)}</p>
-          <p><strong>Цаг:</strong> {formatTime(appointment.startTime)}–{formatTime(appointment.endTime)}</p>
+
+        <section className="am20-patient-info">
+          <p>
+            <strong>Овог, нэр:</strong> {patientName || "—"}
+          </p>
+          <p>
+            <strong>Нас:</strong> {patientAge ?? "—"}
+          </p>
+          <p>
+            <strong>Хүйс:</strong>{" "}
+            {patientGender === "MALE"
+              ? "Эрэгтэй"
+              : patientGender === "FEMALE"
+                ? "Эмэгтэй"
+                : "—"}
+          </p>
+          <p>
+            <strong>РД: Иргэний бүртгэлийн дугаар:</strong>{" "}
+            {registrationNumber || "—"}
+          </p>
         </section>
-        <ReportSection title="Зовиур, шинж тэмдэг" value={symptoms} />
-        <ReportSection title="Үзлэг, эмчийн тэмдэглэл" value={examinationNotes} />
-        <ReportSection title="Онош" value={diagnosis} />
-        <ReportSection title="Эмчилгээ, зөвлөгөө" value={treatment} />
+
+        <table className="am20-visit-table">
+          <thead>
+            <tr>
+              <th scope="col">Сар, Өдөр</th>
+              <th scope="col">Эмчийн үзлэг</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className="am20-visit-meta">
+                <p>
+                  <strong>Эмнэлэг:</strong> Бодь Мед
+                </p>
+                <p>
+                  <strong>Тасаг:</strong> Эмэгтэйчүүд
+                </p>
+                <p>
+                  <strong>Эмч:</strong> {formatDoctorDisplayName(appointment.doctorName)}
+                </p>
+                <p>
+                  <strong>Огноо:</strong> {formatDate(appointment.startTime)}
+                </p>
+                <p>
+                  <strong>Цаг:</strong> {formatTime(appointment.startTime)}
+                </p>
+              </td>
+              <td className="am20-examination">
+                <p>
+                  <strong>Зовиур, өвчний түүх:</strong>
+                  <br />
+                  {symptoms || "—"}
+                </p>
+                <p>
+                  <strong>Эмчийн үзлэг:</strong>
+                  <br />
+                  {examinationNotes || "—"}
+                </p>
+                <p>
+                  <strong>Онош:</strong>
+                  <br />
+                  {diagnosisLabel || "—"}
+                </p>
+                <p>
+                  <strong>Зөвлөгөө:</strong>
+                  <br />
+                  {treatment || "—"}
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </article>
     </>,
     document.body,
   );
 };
-
-const ReportSection = ({ title, value }: { title: string; value: string }) => (
-  <section className="mt-7 break-inside-avoid">
-    <h2 className="border-b border-gray-300 pb-2 text-sm font-semibold uppercase tracking-wide">
-      {title}
-    </h2>
-    <p className="mt-3 min-h-8 whitespace-pre-wrap text-sm leading-6">{value || "—"}</p>
-  </section>
-);

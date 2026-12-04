@@ -7,6 +7,9 @@ export const APPOINTMENT_ADD = gql`
     $startTime: DateTime!
     $endTime: DateTime!
     $diagnosis: String
+    $serviceIds: [ID!]
+    $totalAmount: Float
+    $paymentStatus: PaymentStatus
   ) {
     appointmentAdd(
       patientId: $patientId
@@ -14,6 +17,9 @@ export const APPOINTMENT_ADD = gql`
       startTime: $startTime
       endTime: $endTime
       diagnosis: $diagnosis
+      serviceIds: $serviceIds
+      totalAmount: $totalAmount
+      paymentStatus: $paymentStatus
     ) {
       _id
       doctorId
@@ -22,6 +28,13 @@ export const APPOINTMENT_ADD = gql`
       doctorName
       status
       diagnosis
+      services {
+        serviceId
+        name
+        price
+      }
+      totalAmount
+      paymentStatus
     }
   }
 `;

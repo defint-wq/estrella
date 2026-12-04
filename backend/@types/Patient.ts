@@ -9,6 +9,7 @@ export interface IPatient {
   lastName: string;
   age: number;
   sex: SexStatus;
+  createdBy?: Types.ObjectId;
   appointments?: Types.ObjectId[] | IAppointmentDocument[];
 }
 

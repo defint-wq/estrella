@@ -16,12 +16,25 @@ html {
   display: none;
 }
 
+#finance-report-print {
+  display: none;
+}
+
 @page {
   size: A4;
   margin: 18mm;
 }
 
+@page financeReport {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
   body * {
     visibility: hidden !important;
   }
@@ -40,5 +53,142 @@ html {
     color: #111827;
     font-family: Arial, sans-serif;
     font-size: 12pt;
+  }
+
+  #finance-report-print,
+  #finance-report-print * {
+    visibility: visible !important;
+  }
+
+  #finance-report-print {
+    position: fixed !important;
+    inset: 0 auto auto 0;
+    display: block !important;
+    width: 100%;
+    background: white;
+    color: #111827;
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+    page: financeReport;
+  }
+
+  #finance-report-print .finance-print-heading {
+    display: block !important;
+    margin-bottom: 5mm;
+    border-bottom: 1px solid #d1d5db;
+    padding-bottom: 3mm;
+  }
+
+  #finance-report-print .financial-summary-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3mm;
+  }
+
+  #finance-report-print .financial-summary-cards article {
+    border: 1px solid #d1d5db;
+    padding: 3mm;
+    box-shadow: none;
+  }
+
+  #finance-report-print .financial-summary-cards article span {
+    display: none;
+  }
+
+  #finance-report-print .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  #finance-report-print table {
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+
+  #finance-report-print th,
+  #finance-report-print td {
+    border: 1px solid #9ca3af;
+    padding: 2mm !important;
+    color: #111827;
+  }
+
+  .am20-header {
+    display: grid;
+    grid-template-columns: 22mm 1fr;
+    align-items: center;
+    gap: 5mm;
+    border-bottom: 1px solid #8b7658;
+    padding-bottom: 4mm;
+    text-align: center;
+  }
+
+  .am20-logo {
+    width: 20mm;
+    height: 20mm;
+    object-fit: contain;
+  }
+
+  .am20-clinic-name {
+    color: #0c403c;
+    font-size: 16pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .am20-header-copy h1 {
+    margin-top: 2mm;
+    font-size: 12pt;
+    font-weight: 700;
+  }
+
+  .am20-form-code {
+    margin-top: 1mm;
+    color: #4b5563;
+    font-size: 9pt;
+  }
+
+  .am20-patient-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 6mm;
+    margin-top: 5mm;
+    font-size: 10pt;
+  }
+
+  .am20-visit-table {
+    width: 100%;
+    margin-top: 5mm;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .am20-visit-table th,
+  .am20-visit-table td {
+    border: 1px solid #6b7280;
+    padding: 2mm;
+    vertical-align: top;
+  }
+
+  .am20-visit-table th {
+    text-align: center;
+    font-size: 10pt;
+  }
+
+  .am20-visit-table th:first-child,
+  .am20-visit-table td:first-child {
+    width: 22%;
+  }
+
+  .am20-visit-table tbody td {
+    height: 175mm;
+    font-size: 9pt;
+    line-height: 1.4;
+  }
+
+  .am20-visit-meta p,
+  .am20-examination p {
+    margin-bottom: 3mm;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }

@@ -1,4 +1,12 @@
+import type { PaymentStatus } from "../../clinic/graphql";
+
 export type AppointmentStatus = "SCHEDULED" | "COMPLETED" | "CANCELLED";
+
+export interface AppointmentServiceLine {
+  serviceId: string;
+  name: string;
+  price: number;
+}
 
 export interface Appointment {
   _id: string;
@@ -8,9 +16,14 @@ export interface Appointment {
   doctorName: string;
   status: AppointmentStatus;
   diagnosis?: string;     // Бэкенд дээрх нэршил нь 'diagnosis' байгаа (reason биш)
+  diagnosisCode?: string | null;
+  diagnosisName?: string | null;
   examinationNotes?: string;
   symptoms?: string;
   treatment?: string;
+  services?: AppointmentServiceLine[] | null;
+  totalAmount?: number | null;
+  paymentStatus?: PaymentStatus | null;
 }
 
 export interface Patient {
@@ -51,11 +64,16 @@ export interface AppointmentAddVariables {
   endTime: string;
   doctorId: string;
   diagnosis?: string;
+  serviceIds?: string[];
+  totalAmount?: number;
+  paymentStatus?: PaymentStatus;
 }
 
 export interface AppointmentCompleteVariables {
   appointmentId: string;
   diagnosis: string;
+  diagnosisCode?: string;
+  diagnosisName?: string;
   examinationNotes?: string;
   symptoms?: string;
   treatment?: string;
@@ -66,6 +84,26 @@ export interface PageInfo {
   currentPage?: number;
   hasNextPage?: boolean;
   hasPreviousPage?: boolean;
+}
+
+export interface DiagnosisCatalogItem {
+  code: string;
+  name: string;
+  label: string;
+}
+
+export interface DiagnosisSearchQuery {
+  diagnoses: {
+    list: DiagnosisCatalogItem[];
+    pageInfo: PageInfo;
+    totalCount: number;
+  };
+}
+
+export interface DiagnosisSearchQueryVariables {
+  search?: string;
+  page?: number;
+  perPage?: number;
 }
 
 export interface PatientsQuery {
@@ -85,6 +123,8 @@ export interface PatientsQueryVariables {
 export interface AppointmentSearchResult extends Appointment {
   patientName: string;
   registrationNumber: string;
+  patientAge?: number | null;
+  patientGender?: "MALE" | "FEMALE" | null;
 }
 
 export interface AppointmentsQuery {

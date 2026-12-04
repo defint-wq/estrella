@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Pencil, Trash2, UserPlus, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Trash2, UserPlus, X } from "lucide-react";
 import {
   PageContainer,
   PageContent,
@@ -14,6 +14,7 @@ import { parseEmployeeRegisterNumber } from "../app/ui/registerParser";
 import { useAuth } from "../auth/AuthContext";
 import { AvatarInput } from "../app/ui/AvatarInput";
 import { useEmployees } from "./hooks/useEmployees";
+import { ClinicSettingsPanel } from "./ClinicSettingsPanel";
 import type {
   CreateEmployeeVariables,
   EmployeeRecord,
@@ -45,6 +46,8 @@ export const AdminDashboard = () => {
   >>(null);
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
+  const [showRegistrationPassword, setShowRegistrationPassword] =
+    useState(false);
   const [editingEmployee, setEditingEmployee] = useState<EmployeeRecord | null>(
     null,
   );
@@ -82,6 +85,7 @@ export const AdminDashboard = () => {
       firstName: String(formData.get("firstName") ?? "").trim(),
       lastName: String(formData.get("lastName") ?? "").trim(),
       phone: String(formData.get("phone") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim().toLowerCase(),
       registerNumber: parsedRegistration.registerNumber,
       username: String(formData.get("username") ?? "").trim(),
       password,
@@ -89,7 +93,9 @@ export const AdminDashboard = () => {
     };
     void createEmployee(variables).then(
       () => {
-        setNotice("Ажилтны бүртгэл амжилттай үүслээ.");
+        setNotice(
+          "Ажилтан бүртгэгдлээ. Нэвтрэх нэр эсвэл имэйл болон нууц үгээрээ шууд нэвтэрнэ үү.",
+        );
         setFormError("");
         setRegisterNumber("");
         setRegistration(null);
@@ -117,6 +123,7 @@ export const AdminDashboard = () => {
       firstName: String(formData.get("firstName") ?? "").trim(),
       lastName: String(formData.get("lastName") ?? "").trim(),
       phone: String(formData.get("phone") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim().toLowerCase(),
       username: String(formData.get("username") ?? "").trim(),
       registerNumber: parsedRegistration.registerNumber,
       avatar: editingAvatar.trim() || null,
@@ -175,6 +182,14 @@ export const AdminDashboard = () => {
             <input name="firstName" required className={inputClass} />
           </label>
           <label className="text-xs font-semibold text-[#6c6255]">
+            Төрсөн огноо
+            <input
+              value={registration?.dateOfBirthText ?? ""}
+              readOnly
+              className={inputClass}
+            />
+          </label>
+          <label className="text-xs font-semibold text-[#6c6255]">
             Нас (регистрээс)
             <input value={registration?.age ?? ""} readOnly className={inputClass} />
           </label>
@@ -197,6 +212,10 @@ export const AdminDashboard = () => {
             <input name="phone" required className={inputClass} />
           </label>
           <label className="text-xs font-semibold text-[#6c6255]">
+            И-мэйл
+            <input name="email" type="email" autoComplete="email" className={inputClass} />
+          </label>
+          <label className="text-xs font-semibold text-[#6c6255]">
             Регистрийн дугаар
             <input
               name="registerNumber"
@@ -210,15 +229,55 @@ export const AdminDashboard = () => {
               maxLength={10}
               className={inputClass}
             />
+            {registerNumber.length === 10 && !registration && (
+              <span role="alert" className="mt-1 block text-rose-700">
+                Регистрийн дугаар буруу байна
+              </span>
+            )}
           </label>
           <label className="text-xs font-semibold text-[#6c6255]">
             Нэвтрэх нэр
             <input name="username" autoComplete="username" required className={inputClass} />
           </label>
-          <label className="text-xs font-semibold text-[#6c6255]">
-            Нууц үг (12+ тэмдэгт, bcrypt limit 72 bytes)
-            <input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required className={inputClass} />
-          </label>
+          <div>
+            <label
+              htmlFor="registration-password"
+              className="text-xs font-semibold text-[#6c6255]"
+            >
+              Нууц үг (12+ тэмдэгт, bcrypt limit 72 bytes)
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="registration-password"
+                name="password"
+                type={showRegistrationPassword ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={72}
+                required
+                className={`${inputClass} pr-12`}
+              />
+              <button
+                type="button"
+                aria-label={
+                  showRegistrationPassword
+                    ? "Нууц үг нуух"
+                    : "Нууц үг харуулах"
+                }
+                aria-pressed={showRegistrationPassword}
+                onClick={() =>
+                  setShowRegistrationPassword((visible) => !visible)
+                }
+                className="absolute inset-y-0 right-3 flex items-center text-stone-500 hover:text-stone-800"
+              >
+                {showRegistrationPassword ? (
+                  <EyeOff size={18} />
+                ) : (
+                  <Eye size={18} />
+                )}
+              </button>
+            </div>
+          </div>
           <label className="text-xs font-semibold text-[#6c6255]">
             Эрх
             <select name="role" className={inputClass}>
@@ -265,7 +324,9 @@ export const AdminDashboard = () => {
                           ? `${employee.lastName} ${employee.firstName}`.trim()
                           : employee.name}
                       </p>
-                      <p className="mt-1 text-xs text-[#89847b]">{employee.username} · {employee.phone}</p>
+                      <p className="mt-1 text-xs text-[#89847b]">
+                        {employee.username} · {employee.phone} · {employee.email ?? "И-мэйл бүртгэгдээгүй"}
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -289,7 +350,7 @@ export const AdminDashboard = () => {
                           title="Засах"
                           className={`${secondaryButtonClass} size-9 p-0`}
                         >
-                          <Pencil size={15} />
+                          <Pencil size={28} strokeWidth={2.5} />
                         </button>
                         <button
                           type="button"
@@ -299,7 +360,7 @@ export const AdminDashboard = () => {
                           title="Устгах"
                           className={`${dangerButtonClass} size-9 p-0`}
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={28} strokeWidth={2.5} />
                         </button>
                       </>
                     )}
@@ -309,6 +370,8 @@ export const AdminDashboard = () => {
             </ul>
           )}
         </section>
+
+        <ClinicSettingsPanel />
 
         {editingEmployee && (
           <div
@@ -377,6 +440,16 @@ export const AdminDashboard = () => {
                     className={inputClass}
                   />
                 </label>
+                <label className="text-xs font-semibold text-[#6c6255]">
+                  И-мэйл
+                  <input
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    defaultValue={editingEmployee.email ?? ""}
+                    className={inputClass}
+                  />
+                </label>
                 <label className="text-xs font-semibold text-[#6c6255] sm:col-span-2">
                   Регистрийн дугаар
                   <input
@@ -393,8 +466,17 @@ export const AdminDashboard = () => {
                     }}
                     className={inputClass}
                   />
+                  {editingRegisterNumber.length === 10 &&
+                    !editingRegistration && (
+                      <span role="alert" className="mt-1 block text-rose-700">
+                        Регистрийн дугаар буруу байна
+                      </span>
+                    )}
                 </label>
-                <div className="grid grid-cols-2 gap-3 text-xs text-[#70695e] sm:col-span-2">
+                <div className="grid gap-3 text-xs text-[#70695e] sm:col-span-2 sm:grid-cols-3">
+                  <p>
+                    Төрсөн огноо: {editingRegistration?.dateOfBirthText ?? "—"}
+                  </p>
                   <p>Нас: {editingRegistration?.age ?? "—"}</p>
                   <p>
                     Хүйс:{" "}

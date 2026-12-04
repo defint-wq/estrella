@@ -94,6 +94,8 @@ export const HomePage = () => {
             appointment={selectedAppointment}
             patientName={selectedAppointment.patientName}
             registrationNumber={selectedAppointment.registrationNumber}
+            patientAge={selectedAppointment.patientAge}
+            patientGender={selectedAppointment.patientGender}
             canEdit={
               user?.role === "ADMIN" ||
               (user?.role === "DOCTOR" &&

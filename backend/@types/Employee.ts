@@ -9,8 +9,11 @@ export interface IEmployee {
   lastName?: string;
   age: number;
   gender: EmployeeGender;
+  dateOfBirth?: Date;
   avatar?: string | null;
   phone: string;
+  email?: string | null;
+  emailVerified: boolean;
   registerNumber: string;
   username: string;
   password: string;
